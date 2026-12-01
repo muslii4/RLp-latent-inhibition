@@ -1,6 +1,3 @@
-# Import standard library packages.
-from random import randint
-
 # Import third party packages.
 from minigrid.core.constants import COLOR_NAMES
 from minigrid.core.grid import Grid
@@ -15,7 +12,7 @@ class RoomEnvironment(MiniGridEnv):
         size=8,
         agent_start_pos=(1, 1),
         agent_start_dir=0,
-        max_steps: int | None = None,
+        max_steps: int = 1024,
         key_present: bool = True,
         key_required: bool = False,
         **kwargs,
@@ -34,7 +31,7 @@ class RoomEnvironment(MiniGridEnv):
         super().__init__(
             mission_space=mission_space,
             grid_size=size,
-            max_steps=256,
+            max_steps=max_steps,
             **kwargs,
         )
 
@@ -68,16 +65,11 @@ class RoomEnvironment(MiniGridEnv):
         )
 
         # if self.key_present:
-        #     key_x = None
-        #     key_y = None
-        #     while (
-        #         key_x is None
-        #         or key_y is None
-        #         or (key_x == self.agent_pos[0] and key_y == self.agent_pos[1])
-        #     ):
-        #         key_x = randint(1, width - 5)
-        #         key_y = randint(1, height - 2)
-
+        #     self.place_obj(
+        #         Key(COLOR_NAMES[0]),
+        #         top=(1, 1),
+        #         size=(width - 5, height - 2),
+        #     )
         #     self.grid.set(key_x, key_y, Key(COLOR_NAMES[0]))
 
     # def step(self, action):
