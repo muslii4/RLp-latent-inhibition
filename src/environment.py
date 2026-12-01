@@ -1,11 +1,12 @@
 # Import standard library packages.
 from abc import abstractmethod
+from random import randint
 
 # Import third party packages.
 from minigrid.core.constants import COLOR_NAMES
 from minigrid.core.grid import Grid
 from minigrid.core.mission import MissionSpace
-from minigrid.core.world_object import Door, Goal, Key
+from minigrid.core.world_object import Door, Goal, Key, Wall
 from minigrid.minigrid_env import MiniGridEnv
 
 
@@ -58,8 +59,25 @@ class RoomEnvironment(MiniGridEnv):
         # Create the exit (goal) of the grid.
         self.put_obj(Goal(), width - 2, height - 2)
 
-        # Add doors and keys.
-        self.grid.set(5, 6, Door(COLOR_NAMES[0], is_locked=self.key_required))
+        # Add door, wall and key.
+        for h in range(height):
+            self.grid.set(width - 4, h, Wall())
+
+        self.grid.set(
+            width - 4,
+            randint(1, height - 2),
+            Door(COLOR_NAMES[0], is_locked=self.key_required),
+        )
 
         if self.key_present:
-            self.grid.set(3, 6, Key(COLOR_NAMES[0]))
+            key_x = None
+            key_y = None
+            while (
+                key_x is None
+                or key_y is None
+                or (key_x == self.agent_pos[0] and key_y == self.agent_pos[1])
+            ):
+                key_x = randint(1, width - 5)
+                key_y = randint(1, height - 2)
+
+            self.grid.set(key_x, key_y, Key(COLOR_NAMES[0]))
