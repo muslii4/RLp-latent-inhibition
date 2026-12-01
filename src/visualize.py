@@ -1,25 +1,24 @@
+from argparse import ArgumentParser
 from typing import cast
 
 import numpy as np
 import pygame
-from minigrid.wrappers import FullyObsWrapper, ImgObsWrapper
 from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import DummyVecEnv, VecTransposeImage
 
-from src.environment import RoomEnvironment
+from src.agents.neural import make_neural_env
 
 
-def main():
+def main(key_required: bool = False, seed: int = 1):
     pygame.init()
 
-    env = DummyVecEnv(
-        [lambda: ImgObsWrapper(FullyObsWrapper(RoomEnvironment(render_mode="human")))]
-    )
+    env = DummyVecEnv([lambda: make_neural_env(key_required, render_mode="human")])
+    if not key_required:
+        env = VecTransposeImage(env)
 
-    env = VecTransposeImage(env)
+    model = PPO.load("ppo_room_key" if key_required else "ppo_room")
 
-    model = PPO.load("ppo_room")
-
+    env.seed(seed)
     observation = env.reset()
     assert isinstance(observation, np.ndarray)
 
@@ -30,7 +29,7 @@ def main():
                 pygame.quit()
                 return
 
-        action, _ = model.predict(cast(np.ndarray, observation), deterministic=False)
+        action, _ = model.predict(cast(np.ndarray, observation), deterministic=True)
 
         print(
             f"Step: {step} | "
@@ -49,4 +48,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = ArgumentParser()
+    parser.add_argument(
+        "--key-required", action="store_true")
+    parser.add_argument("--seed", type=int, default=1)
+    args = parser.parse_args()
+    main(key_required=args.key_required, seed=args.seed)
