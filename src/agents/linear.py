@@ -1,8 +1,6 @@
-# Import third party packages.
 import numpy as np
 from numpy.typing import ArrayLike
 
-# Import local packages.
 from src.agents.base import Agent
 
 
