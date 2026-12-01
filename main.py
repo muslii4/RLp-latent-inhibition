@@ -10,8 +10,8 @@ pygame.init()
 
 def main():
     # Create and train the agent.
-    agent = NeuralAgent(learning_rate=0.0003)
-    agent.update(total_timesteps=100000)
+    agent = NeuralAgent(learning_rate=0.001)
+    agent.update(total_timesteps=500000)
     agent._model.save("ppo_room")
 
 
