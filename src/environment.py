@@ -37,7 +37,6 @@ class RoomEnvironment(MiniGridEnv):
     def _gen_mission():
         return ""
 
-    @abstractmethod
     def _gen_grid(self, width, height):
         # Create the enviroment's grid.
         self.grid = Grid(width, height)
