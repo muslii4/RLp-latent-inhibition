@@ -1,5 +1,4 @@
 # Import standard library packages.
-from abc import abstractmethod
 from random import randint
 
 # Import third party packages.
@@ -64,19 +63,41 @@ class RoomEnvironment(MiniGridEnv):
 
         self.grid.set(
             width - 4,
-            randint(1, height - 2),
-            Door(COLOR_NAMES[0], is_locked=self.key_required),
+            1,
+            Door(COLOR_NAMES[0], is_open=True),
         )
 
-        if self.key_present:
-            key_x = None
-            key_y = None
-            while (
-                key_x is None
-                or key_y is None
-                or (key_x == self.agent_pos[0] and key_y == self.agent_pos[1])
-            ):
-                key_x = randint(1, width - 5)
-                key_y = randint(1, height - 2)
+        # if self.key_present:
+        #     key_x = None
+        #     key_y = None
+        #     while (
+        #         key_x is None
+        #         or key_y is None
+        #         or (key_x == self.agent_pos[0] and key_y == self.agent_pos[1])
+        #     ):
+        #         key_x = randint(1, width - 5)
+        #         key_y = randint(1, height - 2)
 
-            self.grid.set(key_x, key_y, Key(COLOR_NAMES[0]))
+        #     self.grid.set(key_x, key_y, Key(COLOR_NAMES[0]))
+
+    # def step(self, action):
+    #     front_pos = self.front_pos
+    #     front_obj = self.grid.get(*front_pos)
+
+    #     was_open = isinstance(front_obj, Door) and front_obj.is_open
+    #     was_carrying = self.carrying
+
+    #     obs, reward, terminated, truncated, info = super().step(action)
+    #     reward = float(reward)
+
+    #     if action == self.actions.pickup:
+    #         if was_carrying is None and isinstance(self.carrying, Key):
+    #             reward += 0.1
+
+    #     if action == self.actions.toggle:
+    #         door_after = self.grid.get(*front_pos)
+
+    #         if isinstance(door_after, Door) and not was_open and door_after.is_open:
+    #             reward += 0.2
+
+    #     return obs, reward, terminated, truncated, info
