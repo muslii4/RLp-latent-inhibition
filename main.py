@@ -10,7 +10,9 @@ pygame.init()
 
 
 def main():
-    environment = RoomEnvironment(render_mode="human")
+    environment = RoomEnvironment(
+        render_mode="human", key_present=False, key_required=False
+    )
 
     # Enable manual control for testing.
     manual_control = ManualControl(environment, seed=42)
