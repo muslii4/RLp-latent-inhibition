@@ -30,7 +30,7 @@ def main():
                 pygame.quit()
                 return
 
-        action, _ = model.predict(cast(np.ndarray, observation), deterministic=True)
+        action, _ = model.predict(cast(np.ndarray, observation), deterministic=False)
 
         print(
             f"Step: {step} | "

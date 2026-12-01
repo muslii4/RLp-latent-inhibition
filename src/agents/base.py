@@ -1,31 +1,16 @@
 # Import standard library packages.
 from abc import ABC, abstractmethod
+from typing import Generic, TypeVar
 
 
-class Agent(ABC):
+Cue = TypeVar("Cue", default=int)
+
+
+class Agent(ABC, Generic[Cue]):
     @abstractmethod
-    def predict(self, cue: int) -> float:
-        """
-        Predict the expected reward for a given cue index.
-
-        Args:
-            cue (int): The input cue.
-
-        Returns:
-            float: The predicted reward.
-        """
+    def predict(self, cue: Cue) -> float:
         pass
 
     @abstractmethod
-    def update(self, cue: int, reward: float) -> float:
-        """
-        Learn from one trial and return the temporal
-        difference (TD) error computed before the update.
-
-        Args:
-            cue (int): The input cue.
-            reward (float): The observed reward.
-
-        Returns:
-            float: The TD error.
-        """
+    def update(self, cue: Cue, reward: float) -> float:
+        pass
