@@ -1,4 +1,5 @@
 # Import third party packages.
+from minigrid.wrappers import FullyObsWrapper, ImgObsWrapper
 from stable_baselines3 import PPO
 
 # Import local packages.
@@ -13,13 +14,14 @@ class NeuralAgent:
     ) -> None:
 
         # Initialize the environment.
-        self._environment = RoomEnvironment()
+        self._environment = ImgObsWrapper(FullyObsWrapper(RoomEnvironment()))
 
         # Initialize the PPO model.
         self._model = PPO(
             "MlpPolicy",
             self._environment,
             learning_rate=learning_rate,
+            ent_coef=0.01,
             verbose=1,
         )
 
