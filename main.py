@@ -1,6 +1,7 @@
+# Import standard library packages.
 from argparse import ArgumentParser
 
-# Import third party packages.
+# Import third-party packages.
 import pygame
 
 # Import local packages.
@@ -11,6 +12,14 @@ pygame.init()
 
 
 def main(key_required: bool = False):
+    """
+    Main function to train and save an Agent.
+
+    Args:
+        key_required (bool, optional):
+            Command Line argument, designated to describe if the Agent needs
+            a key (i.e. the Door is locked or not). Defaults to False.
+    """
     # Create and train the agent.
     agent = NeuralAgent(learning_rate=0.001, key_required=key_required)
     agent.update(total_timesteps=65536 if key_required else 500000)
@@ -19,5 +28,5 @@ def main(key_required: bool = False):
 
 if __name__ == "__main__":
     parser = ArgumentParser()
-    parser.add_argument("--key-required", action="store_true")
+    parser.add_argument("-kr", "--key-required", action="store_true")
     main(key_required=parser.parse_args().key_required)

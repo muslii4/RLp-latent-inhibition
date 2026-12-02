@@ -1,7 +1,9 @@
+# Import third-party packages.
 import matplotlib.pyplot as plt
 import numpy as np
 from stable_baselines3 import PPO
 
+# Import local packages.
 from src.agents.neural import KeyRoomObservation
 from src.environment import RoomEnvironment
 
@@ -12,14 +14,16 @@ CHECKPOINTS = 10
 
 # First run had latent inhibition
 # second run was the opposite, pre-exposed agents learned faster
-# training parameters number of seeds and steps affect it 
-#more testss
+# training parameters number of seeds and steps affect it
+# more testss
+
 
 def evaluate(model, env):
     goals = 0
     for seed in range(10):
         obs, _ = env.reset(seed=seed)
         done = False
+        terminated = False
         while not done:
             action, _ = model.predict(obs, deterministic=True)
             obs, _, terminated, truncated, _ = env.step(int(action.item()))
@@ -27,22 +31,14 @@ def evaluate(model, env):
 
         if terminated:
             goals += 1
+
     return goals / 10
 
 
 def learning_curve(key_present, seed):
-    exposure = KeyRoomObservation(
-        RoomEnvironment(key_present=key_present)
-    )
-
-    training = KeyRoomObservation(
-        RoomEnvironment(key_required=True)
-    )
-
-    evaluation = KeyRoomObservation(
-        RoomEnvironment(key_required=True)
-    )
-
+    exposure = KeyRoomObservation(RoomEnvironment(key_present=key_present))
+    training = KeyRoomObservation(RoomEnvironment(key_required=True))
+    evaluation = KeyRoomObservation(RoomEnvironment(key_required=True))
     model = PPO(
         "MlpPolicy",
         exposure,
