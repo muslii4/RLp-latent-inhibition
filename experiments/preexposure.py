@@ -1,79 +1,81 @@
+# Import standard library packages.
+import shutil
+from argparse import ArgumentParser
+from datetime import datetime
+from pathlib import Path
+
 # Import third-party packages.
 import matplotlib.pyplot as plt
-import numpy as np
-from stable_baselines3 import PPO
+import pandas as pd
 
 # Import local packages.
-from src.agents.neural import KeyRoomObservation
-from src.environment import RoomEnvironment
-
-SEEDS = [42, 43]
-EXPOSURE_STEPS = 10000
-TRAINING_STEPS = 10000
-CHECKPOINTS = 10
-
-# First run had latent inhibition
-# second run was the opposite, pre-exposed agents learned faster
-# training parameters number of seeds and steps affect it
-# more testss
+from src.config import load_config
+from src.experiments import run_all
 
 
-def evaluate(model, env):
-    goals = 0
-    for seed in range(10):
-        obs, _ = env.reset(seed=seed)
-        done = False
-        terminated = False
-        while not done:
-            action, _ = model.predict(obs, deterministic=True)
-            obs, _, terminated, truncated, _ = env.step(int(action.item()))
-            done = terminated or truncated
+def plot(data: pd.DataFrame, path: Path) -> None:
+    """
+    Plot success rates across exposure lengths.
 
-        if terminated:
-            goals += 1
+    Creates one subplot per exposure length, comparing experimental
+    conditions using mean success rates and 95% confidence intervals.
 
-    return goals / 10
-
-
-def learning_curve(key_present, seed):
-    exposure = KeyRoomObservation(RoomEnvironment(key_present=key_present))
-    training = KeyRoomObservation(RoomEnvironment(key_required=True))
-    evaluation = KeyRoomObservation(RoomEnvironment(key_required=True))
-    model = PPO(
-        "MlpPolicy",
-        exposure,
-        learning_rate=0.001,
-        ent_coef=0.01,
-        n_steps=1000,
-        batch_size=100,
-        seed=seed,
+    Args:
+        data (pd.DataFrame): DataFrame containing experiment results.
+        path (Path): Path where the resulting figure is saved.
+    """
+    exposures = sorted(e for e in data["exposure_steps"].unique() if e > 0)
+    baseline = data[data["exposure_steps"] == 0]
+    fig, axes = plt.subplots(
+        1, len(exposures), figsize=(5 * len(exposures), 4), sharey=True, squeeze=False
     )
 
-    print("Pre exposure training")
-    model.learn(EXPOSURE_STEPS)
-    model.set_env(training)
+    for ax, exposure in zip(axes[0], exposures):
+        subset = pd.concat([data[data["exposure_steps"] == exposure], baseline])
+        for condition, group in subset.groupby("condition"):
+            stats = group.groupby("training_steps")["success_rate"].agg(["mean", "sem"])
+            ci = 1.96 * stats["sem"].fillna(0)
+            ax.plot(stats.index, stats["mean"], marker="o", label=condition)
+            ax.fill_between(
+                stats.index, stats["mean"] - ci, stats["mean"] + ci, alpha=0.2
+            )
+        ax.set_title(f"Exposure: {exposure:,} steps")
+        ax.set_xlabel("Locked room training steps")
 
-    print("Locked room training")
-    rates = [evaluate(model, evaluation)]
-
-    for i in range(CHECKPOINTS):
-        model.learn(TRAINING_STEPS, reset_num_timesteps=False)
-        rate = evaluate(model, evaluation)
-        rates.append(rate)
-        print(f"Steps: {(i + 1) * TRAINING_STEPS}, Success: {rate:.0%}")
-    return rates
+    axes[0][0].set_ylabel("Success rate")
+    axes[0][-1].legend()
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
 
 
-steps = np.arange(CHECKPOINTS + 1) * TRAINING_STEPS
-for key_present, label in [(True, "Pre-exposed"), (False, "Control")]:
-    curves = []
-    for seed in SEEDS:
-        print(f"\n{label}, seed {seed}")
-        curves.append(learning_curve(key_present, seed))
+def main(config_path: Path) -> None:
+    """
+    Run experiments and save their results.
 
-    plt.plot(steps, np.mean(curves, axis=0), marker="o", label=label)
+    Loads the experiment configuration, creates a timestamped results
+    directory, executes all experiments, and saves the resulting data
+    and visualization.
 
-plt.xlabel("Locked room training steps")
-plt.ylabel("Success rate")
-plt.legend()
-plt.show()
+    Args:
+        config_path (Path): Path to the experiment YAML configuration file.
+    """
+    config = load_config(config_path)
+
+    run_dir = Path("results/data") / datetime.now().strftime("%Y%m%d-%H%M%S")
+    run_dir.mkdir(parents=True)
+    shutil.copy(config_path, run_dir / "config.yaml")
+
+    data = run_all(config)
+    data.to_csv(run_dir / "curves.csv", index=False)
+
+    Path("results/figures").mkdir(parents=True, exist_ok=True)
+    plot(data, Path("results/figures") / f"{run_dir.name}.png")
+    print(f"Saved to {run_dir}")
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser()
+    parser.add_argument(
+        "-c", "--config", type=Path, default=Path("configs/experiment.yaml")
+    )
+    main(parser.parse_args().config)

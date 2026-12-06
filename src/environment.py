@@ -135,6 +135,7 @@ class RoomEnvironment(MiniGridEnv):
                 Minimum number of actions required to reach the target,
                 or infinity if the target is unreachable.
         """
+        target = (int(target[0]), int(target[1]))
         start, direction = self.agent_pos, self.agent_dir
         queue = deque([(tuple(start), direction, 0)])
         visited = {(tuple(start), direction)}

@@ -1,0 +1,30 @@
+# Experiment seed configuration.
+seed_start: 42
+seeds: 3
+workers: 3
+
+# Key exposure configurations.
+exposure_steps: [0, 50000]
+
+# Training configuration.
+training_steps: 10000
+checkpoints: 6
+
+# Evaluation configuration.
+evaluation:
+  episodes: 30
+
+# Proximal Policy Optimization (PPO) hyperparameters.
+ppo:
+  learning_rate: 0.001 # Learning rate for the PPO optimizer.
+  ent_coef: 0.01 # Entropy coefficient controlling exploration.
+  n_steps: 1000 # Number of steps collected per environment before each update.
+  batch_size: 100 # Minibatch size used during PPO updates.
+  device: cpu # Device used for training (cpu or cuda).
+
+# Experimental groups.
+groups:
+  - name: key_exposed
+    key_present: true # Agent has access to the key.
+  - name: no_key_exposed
+    key_present: false # Agent does not have access to the key.

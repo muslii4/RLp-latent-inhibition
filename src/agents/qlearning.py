@@ -1,10 +1,13 @@
+# Import standard library packages.
 from collections import defaultdict
 
+# Import third-party packages.
 import numpy as np
 from minigrid.wrappers import FullyObsWrapper
 from tqdm import tqdm
 
-from environment import RoomEnvironment
+# Import local packages.
+from src.environment import RoomEnvironment
 
 key_present = True
 key_required = True
