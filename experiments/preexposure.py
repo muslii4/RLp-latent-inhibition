@@ -1,12 +1,14 @@
 # Import standard library packages.
 import shutil
 from argparse import ArgumentParser
+from dataclasses import asdict, replace
 from datetime import datetime
 from pathlib import Path
 
 # Import third-party packages.
 import matplotlib.pyplot as plt
 import pandas as pd
+import yaml
 
 # Import local packages.
 from src.config import load_config
@@ -44,11 +46,13 @@ def plot(data: pd.DataFrame, path: Path) -> None:
 
     axes[0][0].set_ylabel("Success rate")
     axes[0][-1].legend()
+    if "algorithm" in data.columns:
+        fig.suptitle(f"Algorithm: {data['algorithm'].iloc[0]}")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
 
 
-def main(config_path: Path) -> None:
+def main(config_path: Path, algorithm: str | None = None) -> None:
     """
     Run experiments and save their results.
 
@@ -58,18 +62,33 @@ def main(config_path: Path) -> None:
 
     Args:
         config_path (Path): Path to the experiment YAML configuration file.
+
+        algorithm (str | None):
+            Optional agent override ("ppo" or "qlearning"). If None, the
+            value from the configuration file is used.
     """
     config = load_config(config_path)
+    if algorithm is not None:
+        config = replace(config, algorithm=algorithm)
+
+    if config.algorithm == "qlearning" and config.qlearning is None:
+        raise ValueError("The Q-learning configuration block is missing.")
+    if config.algorithm == "ppo" and config.ppo is None:
+        raise ValueError("The PPO configuration block is missing.")
 
     run_dir = Path("results/data") / datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir.mkdir(parents=True)
     shutil.copy(config_path, run_dir / "config.yaml")
+    (run_dir / "run.yaml").write_text(yaml.safe_dump(asdict(config), sort_keys=False))
 
     data = run_all(config)
     data.to_csv(run_dir / "curves.csv", index=False)
 
     Path("results/figures").mkdir(parents=True, exist_ok=True)
-    plot(data, Path("results/figures") / f"{run_dir.name}.png")
+    plot(
+        data,
+        Path("results/figures") / f"{run_dir.name}-{config.algorithm}.png",
+    )
     print(f"Saved to {run_dir}")
 
 
@@ -78,4 +97,12 @@ if __name__ == "__main__":
     parser.add_argument(
         "-c", "--config", type=Path, default=Path("configs/experiment.yaml")
     )
-    main(parser.parse_args().config)
+    parser.add_argument(
+        "-a",
+        "--algorithm",
+        choices=["ppo", "qlearning"],
+        default=None,
+        help="Override the algorithm from the configuration file.",
+    )
+    args = parser.parse_args()
+    main(args.config, args.algorithm)

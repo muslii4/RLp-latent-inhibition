@@ -20,6 +20,19 @@ class PPOConfig:
 
 
 @dataclass(frozen=True)
+class QLearningConfig:
+    """
+    Configuration parameters for tabular Q-learning.
+    """
+
+    learning_rate: float
+    discount: float
+    epsilon: float
+    epsilon_min: float
+    epsilon_decay: float
+
+
+@dataclass(frozen=True)
 class GroupConfig:
     """
     Configuration for an experimental group.
@@ -42,8 +55,10 @@ class ExperimentConfig:
     training_steps: int
     checkpoints: int
     evaluation_episodes: int
-    ppo: PPOConfig
     groups: list[GroupConfig]
+    ppo: PPOConfig | None = None
+    qlearning: QLearningConfig | None = None
+    algorithm: str = "ppo"
 
 
 def load_config(path: str | Path) -> ExperimentConfig:
@@ -57,6 +72,19 @@ def load_config(path: str | Path) -> ExperimentConfig:
         An ExperimentConfig instance containing the loaded settings.
     """
     raw = yaml.safe_load(Path(path).read_text())
+    algorithm = raw.get("algorithm", "ppo")
+    ppo = None if raw.get("ppo") is None else PPOConfig(**raw["ppo"])
+    qlearning = (
+        None if raw.get("qlearning") is None else QLearningConfig(**raw["qlearning"])
+    )
+
+    if algorithm == "ppo" and ppo is None:
+        raise ValueError("The PPO configuration block is required for the PPO agent.")
+    if algorithm == "qlearning" and qlearning is None:
+        raise ValueError(
+            "The Q-learning configuration block is required for the Q-learning agent."
+        )
+
     return ExperimentConfig(
         seed_start=raw["seed_start"],
         seeds=raw["seeds"],
@@ -65,6 +93,8 @@ def load_config(path: str | Path) -> ExperimentConfig:
         training_steps=raw["training_steps"],
         checkpoints=raw["checkpoints"],
         evaluation_episodes=raw["evaluation"]["episodes"],
-        ppo=PPOConfig(**raw["ppo"]),
         groups=[GroupConfig(**g) for g in raw["groups"]],
+        ppo=ppo,
+        qlearning=qlearning,
+        algorithm=algorithm,
     )

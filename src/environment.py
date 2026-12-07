@@ -18,6 +18,7 @@ class RoomEnvironment(MiniGridEnv):
         max_steps=128,
         key_present: bool | None = None,
         key_required: bool = False,
+        door_open: bool | None = None,
         **kwargs,
     ) -> None:
         """
@@ -44,6 +45,10 @@ class RoomEnvironment(MiniGridEnv):
             key_required (bool):
                 Whether the key is required to unlock the door.
 
+            door_open (bool | None):
+                Whether the door starts open. If None, defaults to
+                the opposite of key_required (an unlocked door starts open).
+
             **kwargs:
                 Additional arguments passed to MiniGridEnv.
         """
@@ -52,6 +57,7 @@ class RoomEnvironment(MiniGridEnv):
         self.agent_start_dir = agent_start_dir
         self.key_required = key_required
         self.key_present = key_required if key_present is None else key_present
+        self.door_open = (not key_required) if door_open is None else door_open
 
         # Initialize the MiniGrid Environment.
         super().__init__(
@@ -93,7 +99,7 @@ class RoomEnvironment(MiniGridEnv):
         # The Door can be locked and closed or unlocked and open, depending on the value of self.key_required.
         door_color = COLOR_NAMES[0]
         self._door = Door(
-            door_color, is_open=not self.key_required, is_locked=self.key_required
+            door_color, is_open=self.door_open, is_locked=self.key_required
         )
         self.put_obj(self._door, wall_x, 3)
 
@@ -151,8 +157,8 @@ class RoomEnvironment(MiniGridEnv):
 
             # Turning left and right.
             next_states = [
-                ((x, y), (current_dir - 1) % 4),
-                ((x, y), (current_dir + 1) % 4),
+                ((x, y), (current_dir - 1) % 4, 1),
+                ((x, y), (current_dir + 1) % 4, 1),
             ]
 
             # Moving forward.
@@ -161,22 +167,19 @@ class RoomEnvironment(MiniGridEnv):
             if 0 <= nx < self.width and 0 <= ny < self.height:
                 obj = self.grid.get(nx, ny)
 
-                if (
-                    obj is None
-                    or isinstance(obj, Goal)
-                    or (
-                        isinstance(obj, Door)
-                        and (obj.is_open or (self.key_required and not obj.is_locked))
-                    )
-                ):
-                    next_states.append(((nx, ny), current_dir))
+                if obj is None or isinstance(obj, Goal):
+                    next_states.append(((nx, ny), current_dir, 1))
+                elif isinstance(obj, Door) and (obj.is_open or not obj.is_locked):
+                    # Crossing a closed door costs one extra action to toggle it.
+                    toggle_cost = 0 if obj.is_open else 1
+                    next_states.append(((nx, ny), current_dir, 1 + toggle_cost))
 
-            for position, next_dir in next_states:
+            for position, next_dir, cost in next_states:
                 state = (position, next_dir)
 
                 if state not in visited:
                     visited.add(state)
-                    queue.append((position, next_dir, distance + 1))
+                    queue.append((position, next_dir, distance + cost))
 
         return float("inf")
 

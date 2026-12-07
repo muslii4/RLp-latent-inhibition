@@ -1,3 +1,6 @@
+# Agent implementation: ppo or qlearning.
+algorithm: ppo
+
 # Experiment seed configuration.
 seed_start: 42
 seeds: 3
@@ -21,6 +24,14 @@ ppo:
   n_steps: 1000 # Number of steps collected per environment before each update.
   batch_size: 100 # Minibatch size used during PPO updates.
   device: cpu # Device used for training (cpu or cuda).
+
+# Tabular Q-learning hyperparameters.
+qlearning:
+  learning_rate: 0.01 # Step size (alpha) used in every update.
+  discount: 0.99 # Discount factor (gamma) for future rewards.
+  epsilon: 1.0 # Initial exploration rate.
+  epsilon_min: 0.05 # Lowest exploration rate reached by decay.
+  epsilon_decay: 0.995 # Multiplicative decay applied per episode.
 
 # Experimental groups.
 groups:
