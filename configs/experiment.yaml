@@ -3,7 +3,7 @@ algorithm: ppo
 
 # Experiment seed configuration.
 seed_start: 42
-seeds: 3
+seeds: 5
 workers: 3
 
 # Key exposure configurations.
@@ -11,11 +11,11 @@ exposure_steps: [0, 50000]
 
 # Training configuration.
 training_steps: 10000
-checkpoints: 6
+checkpoints: 20
 
 # Evaluation configuration.
 evaluation:
-  episodes: 30
+  episodes: 50
 
 # Proximal Policy Optimization (PPO) hyperparameters.
 ppo:
