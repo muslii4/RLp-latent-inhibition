@@ -39,6 +39,8 @@ def main(config_path: Path, algorithm: str | None = None) -> None:
         raise ValueError("The Q-learning configuration block is missing.")
     if config.algorithm == "ppo" and config.ppo is None:
         raise ValueError("The PPO configuration block is missing.")
+    if config.algorithm == "linear" and config.linear is None:
+        raise ValueError("The Linear configuration block is missing.")
 
     run_dir = Path("results/data") / datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir.mkdir(parents=True)
@@ -64,7 +66,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "-a",
         "--algorithm",
-        choices=["ppo", "qlearning"],
+        choices=["ppo", "qlearning", "linear"],
         default=None,
         help="Override the algorithm from the configuration file.",
     )
