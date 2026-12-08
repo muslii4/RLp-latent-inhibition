@@ -7,6 +7,7 @@ from typing import cast
 from src.agents.linear import LinearQAgent
 from src.environment import RoomEnvironment
 from src.experiments import evaluate, make_env, train_qlearning
+from src.plotting import plot_linear_training
 
 
 def main(
@@ -19,6 +20,7 @@ def main(
     learning_rate: float,
     epsilon_decay: float,
     save: Path | None,
+    encoder: str = "bearing",
 ) -> None:
     """
     Train a LinearQAgent in the room and report its success rates.
@@ -55,18 +57,37 @@ def main(
         width=room.width,
         height=room.height,
         seed=seed,
+        encoder=encoder,
     )
     train_env.reset(seed=seed)
 
     trained = 0
+    training_steps = []
+    train_success = []
+    locked_success = []
+    epsilon_history = []
     while trained < steps:
         trained += train_qlearning(agent, train_env, report_every)
         own = evaluate(agent, eval_train, episodes)
         locked = evaluate(agent, eval_locked, episodes)
-        print(
-            f"steps={trained} eps={agent.epsilon:.2f} "
-            f"success(train room)={own:.0%} success(locked room)={locked:.0%}"
-        )
+        training_steps.append(trained)
+        train_success.append(own)
+        locked_success.append(locked)
+        epsilon_history.append(agent.epsilon)
+
+    plot_path = Path("results/figures") / (
+        f"linear-{encoder}-"
+        f"{'key-required' if key_required else 'key-optional' if key_present else 'no-key'}"
+        ".png"
+    )
+    plot_linear_training(
+        training_steps=training_steps,
+        train_success=train_success,
+        locked_success=locked_success,
+        epsilon=epsilon_history,
+        path=plot_path,
+        title=f"Linear Q-Learning ({encoder})",
+    )
 
     if save is not None:
         agent.save(save)
@@ -83,6 +104,12 @@ if __name__ == "__main__":
     parser.add_argument("-s", "--seed", type=int, default=42)
     parser.add_argument("-lr", "--learning-rate", type=float, default=0.05)
     parser.add_argument("-d", "--epsilon-decay", type=float, default=0.99)
+    parser.add_argument(
+        "--encoder",
+        choices=["bearing", "onehot"],
+        default="bearing",
+        help="State feature representation.",
+    )
     parser.add_argument("--save", type=Path, default=None)
     args = parser.parse_args()
     main(
@@ -95,4 +122,5 @@ if __name__ == "__main__":
         learning_rate=args.learning_rate,
         epsilon_decay=args.epsilon_decay,
         save=args.save,
+        encoder=args.encoder,
     )

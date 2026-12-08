@@ -97,3 +97,85 @@ def plot_auc(summary: pd.DataFrame, path: Path) -> None:
     axes[0][0].set_ylabel("AUC (mean success rate over checkpoints)")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
+
+
+def plot_linear_training(
+    training_steps: list[int],
+    train_success: list[float],
+    locked_success: list[float],
+    epsilon: list[float],
+    path: Path,
+    title: str = "Linear Q-Learning Training Progress",
+) -> None:
+    """
+    Plot training progress for a LinearQAgent.
+
+    Produces three panels:
+      1. Success rate in the training environment.
+      2. Success rate in the locked-room environment.
+      3. Exploration rate (epsilon).
+
+    All values are plotted at their actual evaluation checkpoints.
+    """
+    if not (
+        len(training_steps) == len(train_success) == len(locked_success) == len(epsilon)
+    ):
+        raise ValueError("All metric lists must have the same length.")
+
+    if not training_steps:
+        raise ValueError("No training results were provided.")
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, axes = plt.subplots(
+        3,
+        1,
+        figsize=(11, 10),
+        sharex=True,
+    )
+
+    # Training environment success.
+    axes[0].plot(
+        training_steps,
+        train_success,
+        marker="o",
+        linewidth=2,
+        label="Training room",
+    )
+    axes[0].set_ylabel("Success rate")
+    axes[0].set_ylim(-0.05, 1.05)
+    axes[0].set_title("Training Environment")
+    axes[0].grid(True, alpha=0.3)
+
+    # Locked environment success.
+    axes[1].plot(
+        training_steps,
+        locked_success,
+        marker="o",
+        linewidth=2,
+        label="Locked room",
+    )
+    axes[1].set_ylabel("Success rate")
+    axes[1].set_ylim(-0.05, 1.05)
+    axes[1].set_title("Locked Environment (Key Required)")
+    axes[1].grid(True, alpha=0.3)
+
+    # Exploration rate.
+    axes[2].plot(
+        training_steps,
+        epsilon,
+        marker="o",
+        linewidth=2,
+        label="Epsilon",
+    )
+    axes[2].set_xlabel("Environment training steps")
+    axes[2].set_ylabel("Epsilon")
+    axes[2].set_ylim(-0.05, 1.05)
+    axes[2].set_title("Exploration Rate")
+    axes[2].grid(True, alpha=0.3)
+
+    fig.suptitle(title, fontsize=14)
+    fig.tight_layout()
+
+    fig.savefig(path, dpi=200, bbox_inches="tight")
+    plt.close(fig)

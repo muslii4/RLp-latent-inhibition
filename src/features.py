@@ -75,3 +75,65 @@ class RoomFeatures:
         ] = 1.0
         features[base + self.block - 1] = 1.0
         return features
+
+
+class RoomOneHotFeatures:
+    """
+    Encode each observable room state as a unique integer index.
+
+    This is an exact-state, one-hot representation. It preserves the
+    information in KeyRoomObservation instead of grouping positions
+    into coarse egocentric bearings.
+
+    The encoder does not receive or encode key_required.
+    """
+
+    def __init__(self, width: int = 8, height: int = 8) -> None:
+        """
+        Initialize the room state encoder.
+
+        Args:
+            width (int): The width of the room in positions.
+            height (int): The height of the room in positions.
+        """
+        self.width = width
+        self.height = height
+        self.n_positions = width * height
+
+        # Agent position × direction × key position × carrying × door state.
+        self.size = self.n_positions * 4 * self.n_positions * 2 * 2
+
+    def __call__(self, observation: np.ndarray) -> int:
+        """
+        Encode an observation into a unique integer state index.
+
+        Args:
+            observation (np.ndarray): The observable room state containing
+                agent position, direction, key position, carrying status,
+                and door state.
+
+        Returns:
+            index (int): The unique integer index representing the
+                observable room state.
+        """
+        x = round(float(observation[0]) * self.width)
+        y = round(float(observation[1]) * self.height)
+
+        key_x = round(float(observation[2]) * self.width)
+        key_y = round(float(observation[3]) * self.height)
+
+        direction = int(np.argmax(observation[4:8]))
+        carrying = int(observation[8] > 0.5)
+        door_open = int(observation[9] > 0.5)
+
+        agent_position = y * self.width + x
+        key_position = key_y * self.width + key_x
+
+        # Mixed-radix encoding of the complete observable state.
+        index = agent_position
+        index = index * 4 + direction
+        index = index * self.n_positions + key_position
+        index = index * 2 + carrying
+        index = index * 2 + door_open
+
+        return index

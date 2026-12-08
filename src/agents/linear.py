@@ -8,7 +8,7 @@ from numpy.typing import ArrayLike
 # Import local packages.
 from src.agents.base import Agent
 from src.agents.qlearning import DEFAULT_ACTIONS
-from src.features import RoomFeatures
+from src.features import RoomFeatures, RoomOneHotFeatures
 
 
 class LinearAgent(Agent[ArrayLike]):
@@ -44,6 +44,7 @@ class LinearAgent(Agent[ArrayLike]):
 class LinearQAgent:
     def __init__(
         self,
+        encoder: str = "bearing",
         actions: list[int] | tuple[int, ...] | None = None,
         learning_rate: float = 0.05,
         discount: float = 0.99,
@@ -83,17 +84,29 @@ class LinearQAgent:
         self.epsilon = epsilon
         self.epsilon_min = epsilon_min
         self.epsilon_decay = epsilon_decay
-        self.encoder = RoomFeatures(width, height)
+        if encoder == "bearing":
+            self.encoder = RoomFeatures(width, height)
+        elif encoder == "onehot":
+            self.encoder = RoomOneHotFeatures(width, height)
+        else:
+            raise ValueError(f"Unknown encoder: {encoder}")
+
+        self.sparse_encoder = isinstance(self.encoder, RoomOneHotFeatures)
         self.weights = np.zeros((len(self.actions), self.encoder.size))
         self.rng = np.random.default_rng(seed)
 
-    def state(self, observation: np.ndarray) -> np.ndarray:
+    def state(self, observation: np.ndarray) -> np.ndarray | int:
         return self.encoder(observation)
 
-    def act(self, state: np.ndarray, explore: bool = True) -> int:
+    def act(self, state: np.ndarray | int, explore: bool = True) -> int:
         if explore and self.rng.random() < self.epsilon:
             return int(self.rng.integers(len(self.actions)))
-        values = self.weights @ state
+
+        if self.sparse_encoder:
+            values = self.weights[:, int(state)]
+        else:
+            values = self.weights @ state
+
         best = np.flatnonzero(values == values.max())
         return int(self.rng.choice(best))
 
@@ -103,20 +116,36 @@ class LinearQAgent:
 
     def update(
         self,
-        state: np.ndarray,
+        state: np.ndarray | int,
         action_index: int,
         reward: float,
-        next_state: np.ndarray,
+        next_state: np.ndarray | int,
         terminated: bool,
     ) -> float:
-        """
-        Apply one semi-gradient Q-learning update and return the TD error.
-        """
-        current = float(self.weights[action_index] @ state)
-        bootstrap = 0.0 if terminated else float((self.weights @ next_state).max())
-        td_error = float(reward) + self.discount * bootstrap - current
-        step = self.learning_rate / max(1.0, float(state.sum()))
-        self.weights[action_index] += step * td_error * state
+        """Apply one semi-gradient Q-learning update."""
+
+        if self.sparse_encoder:
+            state_index = int(state)
+            next_index = int(next_state)
+
+            current = float(self.weights[action_index, state_index])
+
+            bootstrap = 0.0 if terminated else float(self.weights[:, next_index].max())
+
+            td_error = float(reward) + self.discount * bootstrap - current
+
+            self.weights[action_index, state_index] += self.learning_rate * td_error
+
+        else:
+            current = float(self.weights[action_index] @ state)
+
+            bootstrap = 0.0 if terminated else float((self.weights @ next_state).max())
+
+            td_error = float(reward) + self.discount * bootstrap - current
+
+            step = self.learning_rate / max(1.0, float(state.sum()))
+            self.weights[action_index] += step * td_error * state
+
         return td_error
 
     def decay_epsilon(self) -> None:
