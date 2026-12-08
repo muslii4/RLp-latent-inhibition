@@ -64,7 +64,7 @@ def main(
         own = evaluate(agent, eval_train, episodes)
         locked = evaluate(agent, eval_locked, episodes)
         print(
-            f"steps={trained:>8,} eps={agent.epsilon:.2f} "
+            f"steps={trained} eps={agent.epsilon:.2f} "
             f"success(train room)={own:.0%} success(locked room)={locked:.0%}"
         )
 

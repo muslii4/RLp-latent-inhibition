@@ -1,0 +1,7 @@
+algorithm,condition,exposure_steps,seed,training_steps,success_rate
+linear,no_exposure,0,42,0,0.0
+linear,no_exposure,0,42,200,0.0
+linear,key_exposed,200,42,0,0.0
+linear,key_exposed,200,42,200,0.0
+linear,no_key_exposed,200,42,0,0.0
+linear,no_key_exposed,200,42,200,0.0

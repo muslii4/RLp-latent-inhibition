@@ -6,8 +6,6 @@ from datetime import datetime
 from pathlib import Path
 
 # Import third-party packages.
-import matplotlib.pyplot as plt
-import pandas as pd
 import yaml
 
 # Import local packages.

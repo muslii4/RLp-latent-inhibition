@@ -1,0 +1,7 @@
+algorithm,condition,exposure_steps,seed,training_steps,success_rate
+qlearning,no_exposure,0,42,0,0.0
+qlearning,no_exposure,0,42,200,0.0
+qlearning,key_exposed,200,42,0,0.0
+qlearning,key_exposed,200,42,200,0.5
+qlearning,no_key_exposed,200,42,0,0.0
+qlearning,no_key_exposed,200,42,200,0.0

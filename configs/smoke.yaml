@@ -26,6 +26,13 @@ linear:
   epsilon_min: 0.05
   epsilon_decay: 0.9
 
+ppo:
+  n_steps: 100
+  batch_size: 50
+  learning_rate: 0.001
+  ent_coef: 0.01
+  device: cpu
+
 groups:
   - name: key_exposed
     key_present: true
