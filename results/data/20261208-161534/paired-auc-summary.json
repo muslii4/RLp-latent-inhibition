@@ -1,0 +1,16 @@
+{
+  "algorithm": "ppo",
+  "seed_pairs": 3,
+  "horizon": 200000,
+  "mean_auc": {
+    "key_exposed": 0.412,
+    "no_key_exposed": 0.274
+  },
+  "mean_no_key_minus_key": -0.13799999999999998,
+  "ci_95": [
+    -0.370675005360821,
+    0.09467500536082105
+  ],
+  "paired_two_sided_p": 0.12533172491170053,
+  "seed_pairs_in_predicted_direction": 0
+}
