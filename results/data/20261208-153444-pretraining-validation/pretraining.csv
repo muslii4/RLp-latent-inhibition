@@ -1,0 +1,7 @@
+condition,seed,success_rate,mean_episode_length
+no_key_exposed,47,1.0,14.0
+no_key_exposed,48,1.0,14.0
+key_exposed,49,0.82,34.6
+key_exposed,48,0.74,43.64
+no_key_exposed,49,1.0,14.0
+key_exposed,47,0.74,43.64

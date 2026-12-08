@@ -22,6 +22,8 @@ def make_env(
     """
     Create a room environment whose door starts closed.
 
+    A key in the unlocked pre-exposure room is a passive cue.
+
     Args:
         key_required (bool): Whether the key is required to unlock the door.
         key_present (bool | None): Whether a key is placed in the room. If None,
@@ -35,6 +37,7 @@ def make_env(
             key_required=key_required,
             key_present=key_present,
             door_open=False,
+            passive_key=not key_required,
         )
     )
 
@@ -231,6 +234,7 @@ def learning_curve(
         if exposure_steps > 0:
             agent.learn(exposure_steps)
             agent.set_env(training)
+            agent.get_env().seed(seed + 10_000)
 
         rates = [evaluate(agent, evaluation, config.evaluation_episodes)]
         for _ in range(config.checkpoints):

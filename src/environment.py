@@ -9,6 +9,14 @@ from minigrid.core.world_object import Door, Goal, Key, Point, Wall
 from minigrid.minigrid_env import MiniGridEnv
 
 
+class _PassiveKey(Key):
+    def can_overlap(self) -> bool:
+        return True
+
+    def can_pickup(self) -> bool:
+        return False
+
+
 class RoomEnvironment(MiniGridEnv):
     def __init__(
         self,
@@ -19,6 +27,7 @@ class RoomEnvironment(MiniGridEnv):
         key_present: bool | None = None,
         key_required: bool = False,
         door_open: bool | None = None,
+        passive_key: bool = False,
         **kwargs,
     ) -> None:
         """
@@ -49,6 +58,9 @@ class RoomEnvironment(MiniGridEnv):
                 Whether the door starts open. If None, defaults to
                 the opposite of key_required (an unlocked door starts open).
 
+            passive_key (bool):
+                Whether a key in an unlocked room is passable and cannot be picked up.
+
             **kwargs:
                 Additional arguments passed to MiniGridEnv.
         """
@@ -58,6 +70,7 @@ class RoomEnvironment(MiniGridEnv):
         self.key_required = key_required
         self.key_present = key_required if key_present is None else key_present
         self.door_open = (not key_required) if door_open is None else door_open
+        self.passive_key = passive_key and not key_required
 
         # Initialize the MiniGrid Environment.
         super().__init__(
@@ -117,7 +130,8 @@ class RoomEnvironment(MiniGridEnv):
         # Place a Key if specified by the arguments.
         self._key = None
         if self.key_present:
-            self._key = Key(door_color)
+            key_type = _PassiveKey if self.passive_key else Key
+            self._key = key_type(door_color)
             self.place_obj(self._key, top=left_top, size=left_size)
 
     def _distance(self, target: Point, *, interact: bool = False) -> float:
@@ -167,12 +181,11 @@ class RoomEnvironment(MiniGridEnv):
             if 0 <= nx < self.width and 0 <= ny < self.height:
                 obj = self.grid.get(nx, ny)
 
-                if obj is None or isinstance(obj, Goal):
+                if obj is None or obj.can_overlap():
                     next_states.append(((nx, ny), current_dir, 1))
-                elif isinstance(obj, Door) and (obj.is_open or not obj.is_locked):
+                elif isinstance(obj, Door) and not obj.is_locked:
                     # Crossing a closed door costs one extra action to toggle it.
-                    toggle_cost = 0 if obj.is_open else 1
-                    next_states.append(((nx, ny), current_dir, 1 + toggle_cost))
+                    next_states.append(((nx, ny), current_dir, 2))
 
             for position, next_dir, cost in next_states:
                 state = (position, next_dir)

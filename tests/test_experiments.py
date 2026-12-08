@@ -5,7 +5,7 @@ import numpy as np
 from src.agents.qlearning import QLearningAgent
 from src.config import ExperimentConfig, GroupConfig, QLearningConfig
 from src.environment import RoomEnvironment
-from src.experiments import evaluate, learning_curve, make_agent, train_qlearning
+from src.experiments import evaluate, learning_curve, make_agent, make_env, train_qlearning
 from src.observations import KeyRoomObservation
 
 
@@ -62,6 +62,50 @@ def test_evaluate_returns_success_fraction_and_uses_episode_seeds():
 
     assert rate == 1.0
     assert env.seeds == [0, 1, 2]
+
+
+def test_passive_key():
+    exposed = make_env(key_present=True)
+    control = make_env(key_present=False)
+    # This layout puts the key directly in front of the door.
+    exposed.reset(seed=11)
+    control.reset(seed=11)
+
+    actions = exposed.unwrapped.actions
+    route = [
+        actions.forward, actions.forward, actions.right, actions.forward,
+        actions.pickup, actions.forward, actions.left, actions.toggle,
+        actions.forward, actions.forward, actions.forward, actions.right,
+        actions.forward, actions.forward, actions.forward,
+    ]
+    for action in route:
+        obs, *outcome = exposed.step(action)
+        control_obs, *control_outcome = control.step(action)
+        assert exposed.unwrapped.carrying is None
+        assert outcome[:3] == control_outcome[:3]
+        control_obs[2:4] = [3 / 8, 3 / 8]
+        np.testing.assert_array_equal(obs, control_obs)
+    assert outcome[1]  # The route reached the goal in both rooms.
+
+
+def test_acquisition_key_is_collectible_and_unlocks_door():
+    env = make_env(key_required=True)
+    env.reset(seed=11)
+    room = env.unwrapped
+    action = room.actions
+
+    assert room._door.is_locked
+    for move in [action.forward, action.forward, action.right, action.forward]:
+        env.step(move)
+    env.step(action.forward)
+    assert room.agent_pos == (3, 2)
+
+    env.step(action.pickup)
+    assert room.carrying is room._key
+    env.step(action.forward)
+    env.step(action.left)
+    env.step(action.toggle)
+    assert room._door.is_open
 
 
 def test_make_agent_builds_qlearning_agent_from_environment():
