@@ -35,11 +35,12 @@ qlearning:
 
 # Linear hyperparameters.
 linear:
-  learning_rate: 0.05
+  learning_rate: 0.01
   discount: 0.99
   epsilon: 1.0
   epsilon_min: 0.05
   epsilon_decay: 0.995
+  encoder: onehot
 
 # Experimental groups.
 groups:

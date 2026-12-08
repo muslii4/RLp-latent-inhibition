@@ -1,0 +1,50 @@
+# Agent implementation: ppo, qlearning, and linear.
+algorithm: ppo
+
+# Experiment seed configuration.
+seed_start: 47
+seeds: 20
+workers: 7
+
+# Key exposure configurations.
+exposure_steps: [50000]
+
+# Training configuration.
+training_steps: 10000
+checkpoints: 20
+
+# Evaluation configuration.
+evaluation:
+  episodes: 50
+
+# Proximal Policy Optimization (PPO) hyperparameters.
+ppo:
+  learning_rate: 0.001 # Learning rate for the PPO optimizer.
+  ent_coef: 0.01 # Entropy coefficient controlling exploration.
+  n_steps: 1000 # Number of steps collected per environment before each update.
+  batch_size: 100 # Minibatch size used during PPO updates.
+  device: cpu # Device used for training (cpu or cuda).
+
+# Tabular Q-learning hyperparameters.
+qlearning:
+  learning_rate: 0.01 # Step size (alpha) used in every update.
+  discount: 0.99 # Discount factor (gamma) for future rewards.
+  epsilon: 1.0 # Initial exploration rate.
+  epsilon_min: 0.05 # Lowest exploration rate reached by decay.
+  epsilon_decay: 0.995 # Multiplicative decay applied per episode.
+
+# Linear hyperparameters.
+linear:
+  learning_rate: 0.01
+  discount: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.05
+  epsilon_decay: 0.995
+  encoder: onehot
+
+# Experimental groups.
+groups:
+  - name: key_exposed
+    key_present: true # Agent has access to the key.
+  - name: no_key_exposed
+    key_present: false # Agent does not have access to the key.

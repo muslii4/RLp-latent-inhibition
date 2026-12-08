@@ -30,6 +30,7 @@ class QLearningConfig:
     epsilon: float
     epsilon_min: float
     epsilon_decay: float
+    encoder: str = "bearing"
 
 
 @dataclass(frozen=True)

@@ -111,6 +111,7 @@ def make_agent(
             width=room.width,
             height=room.height,
             seed=seed,
+            encoder=linear.encoder,
         )
 
     raise ValueError(f"Unknown algorithm: {algorithm}")
