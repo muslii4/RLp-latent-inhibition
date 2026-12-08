@@ -19,6 +19,13 @@ qlearning:
   epsilon_min: 0.05
   epsilon_decay: 0.9
 
+linear:
+  learning_rate: 0.05
+  discount: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.05
+  epsilon_decay: 0.9
+
 groups:
   - name: key_exposed
     key_present: true

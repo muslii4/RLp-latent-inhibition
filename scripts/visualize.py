@@ -3,7 +3,6 @@ from argparse import ArgumentParser
 from typing import cast
 
 # Import third-party packages.
-import pygame
 from stable_baselines3 import PPO
 
 # Import local packages.
@@ -41,6 +40,7 @@ def main(
     room = RoomEnvironment(
         key_required=key_required,
         key_present=key_present,
+        door_open=False,
         render_mode="human",
     )
     env = KeyRoomObservation(room)

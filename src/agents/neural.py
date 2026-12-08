@@ -14,6 +14,7 @@ def make_neural_env(
     room = RoomEnvironment(
         key_required=key_required,
         key_present=key_present,
+        door_open=False,
         render_mode=render_mode,
     )
     return KeyRoomObservation(room)

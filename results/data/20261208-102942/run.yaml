@@ -1,0 +1,27 @@
+seed_start: 42
+seeds: 3
+workers: 3
+exposure_steps:
+- 0
+- 50000
+training_steps: 10000
+checkpoints: 6
+evaluation_episodes: 30
+groups:
+- name: key_exposed
+  key_present: true
+- name: no_key_exposed
+  key_present: false
+ppo:
+  learning_rate: 0.001
+  ent_coef: 0.01
+  n_steps: 1000
+  batch_size: 100
+  device: cpu
+qlearning:
+  learning_rate: 0.01
+  discount: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.05
+  epsilon_decay: 0.995
+algorithm: ppo

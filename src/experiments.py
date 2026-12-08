@@ -23,12 +23,9 @@ def make_env(
     Create a room environment whose door starts closed.
 
     Args:
-        key_required (bool):
-            Whether the key is required to unlock the door.
-
-        key_present (bool | None):
-            Whether a key is placed in the room. If None, it follows
-            key_required.
+        key_required (bool): Whether the key is required to unlock the door.
+        key_present (bool | None): Whether a key is placed in the room. If None,
+            it follows key_required.
 
     Returns:
         KeyRoomObservation: The wrapped environment.
@@ -47,21 +44,24 @@ def make_agent(
     env: KeyRoomObservation,
     seed: int,
     config: ExperimentConfig,
-):
+) -> PPO | QLearningAgent | LinearQAgent:
     """
     Create the agent selected by the experiment configuration.
 
     Args:
-        algorithm (str): Either "ppo" or "qlearning".
-
-        env (KeyRoomObservation): Environment used to size the agent.
-
-        seed (int): Random seed for the agent.
-
-        config (ExperimentConfig): Experiment configuration.
+        algorithm (str): Agent algorithm. Supported values are "ppo",
+            "qlearning", and "linear".
+        env (KeyRoomObservation): Environment used to initialise the agent.
+        seed (int): Random seed used by the agent.
+        config (ExperimentConfig): Experiment configuration containing
+            the algorithm-specific parameters.
 
     Returns:
-        The PPO or Q-learning agent.
+        PPO | QLearningAgent | LinearQAgent: The constructed agent.
+
+    Raises:
+        ValueError: If the required algorithm configuration is missing or
+            the specified algorithm is not supported.
     """
     if algorithm == "ppo":
         ppo = config.ppo
@@ -113,8 +113,26 @@ def make_agent(
     raise ValueError(f"Unknown algorithm: {algorithm}")
 
 
-def evaluate(agent, env, episodes: int) -> float:
-    """Return the fraction of episodes in which the goal is reached."""
+def evaluate(
+    agent: PPO | QLearningAgent | LinearQAgent,
+    env: KeyRoomObservation,
+    episodes: int,
+) -> float:
+    """
+    Evaluate an agent by measuring its goal-reaching success rate.
+
+    Each episode uses its index as the environment reset seed. The agent
+    acts deterministically, and an episode counts as successful if it
+    terminates by reaching the goal.
+
+    Args:
+        agent (PPO | QLearningAgent | LinearQAgent): Agent to evaluate.
+        env (KeyRoomObservation): Environment used for evaluation.
+        episodes (int): Number of evaluation episodes.
+
+    Returns:
+        float: Fraction of episodes in which the agent reaches the goal.
+    """
     goals = 0
     for episode in range(episodes):
         obs, _ = env.reset(seed=episode)
@@ -127,7 +145,26 @@ def evaluate(agent, env, episodes: int) -> float:
     return goals / episodes
 
 
-def train_qlearning(agent: QLearningAgent | LinearQAgent, env, steps: int) -> int:
+def train_qlearning(
+    agent: QLearningAgent | LinearQAgent,
+    env: KeyRoomObservation,
+    steps: int,
+) -> int:
+    """
+    Train a Q-learning agent for at least the requested number of steps.
+
+    Episodes are run until termination or truncation. The total step count
+    may exceed the requested number because training completes the current
+    episode before stopping. Exploration is decayed after each episode.
+
+    Args:
+        agent (QLearningAgent | LinearQAgent): Q-learning agent to train.
+        env (KeyRoomObservation): Environment used for training.
+        steps (int): Minimum number of environment steps to perform.
+
+    Returns:
+        int: Actual number of environment steps performed.
+    """
     total = 0
     while total < steps:
         obs, _ = env.reset()
@@ -139,6 +176,7 @@ def train_qlearning(agent: QLearningAgent | LinearQAgent, env, steps: int) -> in
                 int(agent.actions[action_index])
             )
             next_state: Any = agent.state(obs)
+            reward = float(reward)
             agent.update(state, action_index, reward, next_state, terminated)
             total += 1
         agent.decay_epsilon()
@@ -151,9 +189,31 @@ def learning_curve(
     seed: int,
     config: ExperimentConfig,
 ) -> list[float]:
-    """Pre-expose (optionally), then train on the locked room.
+    """
+    Generate a learning curve for an agent in the locked-room task.
 
-    Returns success rates at 0, 1, ..., config.checkpoints checkpoints.
+    Optionally pre-exposes the agent to an environment with a different
+    key configuration before training it in the locked-room environment.
+    The agent is evaluated before training and after each training
+    checkpoint.
+
+    PPO and Q-learning agents use their respective training procedures.
+
+    Args:
+        key_present (bool | None): Whether a key is present during
+            pre-exposure. If None, the environment follows its default.
+        exposure_steps (int): Number of pre-exposure training steps.
+            A value of zero skips pre-exposure.
+        seed (int): Random seed used to initialise the experiment.
+        config (ExperimentConfig): Experiment configuration containing
+            algorithm, training, evaluation, and checkpoint parameters.
+
+    Returns:
+        list[float]: Success rates at the initial evaluation and at each
+            subsequent training checkpoint.
+
+    Raises:
+        ValueError: If the configured algorithm is not supported.
     """
     training = make_env(key_required=True)
     evaluation = make_env(key_required=True)
@@ -183,12 +243,16 @@ def learning_curve(
             QLearningAgent | LinearQAgent,
             make_agent(algorithm, training, seed, config),
         )
+        agent_config = config.qlearning if algorithm == "qlearning" else config.linear
 
         if exposure_steps > 0:
             exposure = make_env(key_present=key_present)
             exposure.reset(seed=seed)
             train_qlearning(agent, exposure, exposure_steps)
             # Use an independent but reproducible layout stream for training.
+            if agent_config is not None:
+                agent.epsilon = agent_config.epsilon
+
             training.reset(seed=seed + 10_000)
         else:
             training.reset(seed=seed)
@@ -202,8 +266,27 @@ def learning_curve(
     raise ValueError(f"Unknown algorithm: {algorithm}")
 
 
-def _run_one(job) -> list[dict]:
-    """Worker: one (condition, seed) run. Must be top-level to be picklable."""
+def _run_one(
+    job: tuple[str, bool | None, int, int, ExperimentConfig],
+) -> list[dict[str, Any]]:
+    """
+    Execute one experiment job in a worker process.
+
+    Sets the PyTorch thread count to one, runs the learning experiment,
+    and formats the resulting learning curve as a list of records.
+    This function is defined at module level so it can be pickled by
+    ProcessPoolExecutor.
+
+    Args:
+        job (tuple[str, bool | None, int, int, ExperimentConfig]): Experiment
+            job containing the condition name, key-presence setting,
+            exposure length, random seed, and experiment configuration.
+
+    Returns:
+        list[dict[str, Any]]: One record per evaluation checkpoint, containing
+            the algorithm, condition, exposure length, seed, training steps,
+            and success rate.
+    """
     torch.set_num_threads(1)
     condition, key_present, exposure_steps, seed, config = job
     rates = learning_curve(key_present, exposure_steps, seed, config)
@@ -220,7 +303,26 @@ def _run_one(job) -> list[dict]:
     ]
 
 
-def build_jobs(config: ExperimentConfig) -> list[tuple]:
+def build_jobs(
+    config: ExperimentConfig,
+) -> list[tuple[str, bool | None, int, int, ExperimentConfig]]:
+    """
+    Construct all experiment jobs from the experiment configuration.
+
+    Generates one job for every combination of exposure condition and
+    random seed. A zero-exposure condition is represented separately as
+    "no_exposure"; non-zero exposure lengths generate jobs for each
+    configured experimental group.
+
+    Args:
+        config (ExperimentConfig): Experiment configuration containing
+            seeds, exposure lengths, and experimental groups.
+
+    Returns:
+        list[tuple[str, bool | None, int, int, ExperimentConfig]]: Experiment
+            jobs containing the condition name, key-presence setting,
+            exposure length, random seed, and configuration.
+    """
     seeds = range(config.seed_start, config.seed_start + config.seeds)
     conditions = []
     for exposure in config.exposure_steps:
@@ -232,6 +334,20 @@ def build_jobs(config: ExperimentConfig) -> list[tuple]:
 
 
 def run_all(config: ExperimentConfig) -> pd.DataFrame:
+    """
+    Run all configured experiments in parallel.
+
+    Builds the experiment jobs, distributes them across a process pool,
+    collects the learning-curve records, and reports progress as jobs
+    complete.
+
+    Args:
+        config (ExperimentConfig): Experiment configuration containing
+            the worker count and all experiment parameters.
+
+    Returns:
+        pd.DataFrame: Combined learning-curve data for all experiment runs.
+    """
     jobs = build_jobs(config)
     print(f"{len(jobs)} runs on {config.workers} workers")
     rows = []
