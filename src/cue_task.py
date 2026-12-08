@@ -23,7 +23,18 @@ GROUPS = {
 
 
 def one_hot(cue: int, bias: bool) -> np.ndarray:
-    """One-hot cue vector with an optional constant bias feature."""
+    """
+    Encode a cue index as a one-hot feature vector.
+
+    An optional constant bias feature can be appended to the vector.
+
+    Args:
+        cue (int): Index of the cue to encode.
+        bias (bool): Whether to append a constant bias feature.
+
+    Returns:
+        np.ndarray: One-hot feature vector, optionally including a bias feature.
+    """
     features = np.zeros(len(CUES) + int(bias))
     features[cue] = 1.0
     if bias:
@@ -35,19 +46,25 @@ def make_cue_agent(
     kind: str, learning_rate: float, initial_value: float = 0.0, bias: bool = False
 ) -> tuple[Agent, Callable[[int], Any]]:
     """
-    Build a value learner and the function that encodes a cue for it.
+    Build a value-learning agent and its cue-encoding function.
+
+    Supports tabular and linear agents. The returned encoding function maps
+    a cue index to the representation expected by the selected agent.
 
     Args:
-        kind (str): "tabular" or "linear". Add "neural" here later.
-
-        learning_rate (float): Step size.
-
-        initial_value (float): Initial value (tabular) or weights (linear).
-
-        bias (bool): Add a shared bias feature (linear only).
+        kind (str): Agent type. Supported values are "tabular" and "linear".
+        learning_rate (float): Learning rate used by the agent.
+        initial_value (float): Initial value for the tabular agent or initial
+            weight value for the linear agent.
+        bias (bool): Whether to add a shared bias feature. Only applies to
+            the linear agent.
 
     Returns:
-        The agent and a function mapping a cue index to the agent's input.
+        tuple[Agent, Callable[[int], Any]]: The constructed agent and a
+            function that maps a cue index to the agent's input representation.
+
+    Raises:
+        ValueError: If the specified agent type is not supported.
     """
     if kind == "tabular":
         return TabularAgent(len(CUES), learning_rate, initial_value), lambda cue: cue
@@ -58,9 +75,25 @@ def make_cue_agent(
 
 
 def run_trials(
-    agent: Agent, encode, cue: int, reward: float, trials: int
+    agent: Agent, encode: Callable[[int], Any], cue: int, reward: float, trials: int
 ) -> np.ndarray:
-    """Present one cue with a fixed reward and return the TD errors."""
+    """
+    Present a cue repeatedly and collect the resulting TD errors.
+
+    The same cue and reward are used for every trial.
+
+    Args:
+        agent (Agent): Agent used to perform the value updates.
+        encode (Callable[[int], Any]): Function that converts a cue index into
+            the input representation expected by the agent.
+        cue (int): Index of the cue to present.
+        reward (float): Reward delivered on each trial.
+        trials (int): Number of trials to run.
+
+    Returns:
+        np.ndarray: Array containing the temporal-difference error from
+            each trial.
+    """
     features = encode(cue)
     return np.array([agent.update(features, reward) for _ in range(trials)])
 
@@ -76,12 +109,30 @@ def run_group(
     threshold: float = 0.9,
 ) -> dict:
     """
-    Phase 1: pre_cue -> 0 for pre_trials. Phase 2: A -> +1 for test_trials.
+    Run the two-phase cue-learning experiment for a single group.
+
+    In phase 1, an optional pre-exposure cue is presented without reward.
+    In phase 2, cue A is repeatedly presented with a positive reward. The
+    agent's predictions are recorded throughout phase 2.
+
+    Args:
+        kind (str): Agent type. Supported values are "tabular" and "linear".
+        pre_cue (str | None): Cue presented without reward during phase 1.
+            Use None to skip phase 1.
+        pre_trials (int): Number of phase-1 trials.
+        test_trials (int): Number of phase-2 trials.
+        learning_rate (float): Learning rate used by the agent.
+        initial_value (float): Initial value for the tabular agent or initial
+            weight value for the linear agent.
+        bias (bool): Whether to add a shared bias feature to the linear agent.
+        threshold (float): Prediction threshold used to determine whether
+            the agent has reached criterion.
 
     Returns:
-        dict with the phase-2 prediction curve for A, trials to criterion
-        (None if never reached), the area under the curve, and the summed
-        absolute TD error of phase 1.
+        dict: Experiment results containing the phase-2 prediction curve,
+            trials to criterion (None if the threshold is never reached),
+            area under the prediction curve, and summed absolute TD error
+            from phase 1.
     """
     agent, encode = make_cue_agent(kind, learning_rate, initial_value, bias)
 
@@ -113,7 +164,30 @@ def sweep(
     test_trials: int = 200,
     threshold: float = 0.9,
 ) -> pd.DataFrame:
-    """Run every agent x initial value x pre-exposure length x group."""
+    """
+    Run a parameter sweep across agents, initial values, and groups.
+
+    Evaluates every combination of agent type, initial value, pre-exposure
+    length, and experimental group. Each combination is run using the
+    specified learning parameters, and its summary metrics are collected
+    into a DataFrame.
+
+    Args:
+        kinds (list[str]): Agent types to evaluate.
+        pre_trials_list (list[int]): Pre-exposure trial counts to evaluate.
+        initial_values (list[float]): Initial values or weights to evaluate.
+        learning_rate (float): Learning rate used by each agent.
+        bias (bool): Whether to add a shared bias feature to linear agents.
+        test_trials (int): Number of phase-2 trials per experiment.
+        threshold (float): Prediction threshold used to determine whether
+            the agent has reached criterion.
+
+    Returns:
+        pd.DataFrame: Results for every parameter combination, including
+            agent type, initial value, pre-exposure length, group,
+            trials to criterion, whether criterion was reached, AUC,
+            and phase-one error.
+    """
     rows = []
     for kind, init, pre_trials, (group, pre_cue) in product(
         kinds, initial_values, pre_trials_list, GROUPS.items()
