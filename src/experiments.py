@@ -10,6 +10,7 @@ from stable_baselines3 import PPO
 
 # Import local packages.
 from src.agents.qlearning import QLearningAgent
+from src.agents.linear import LinearQAgent
 from src.config import ExperimentConfig
 from src.environment import RoomEnvironment
 from src.observations import KeyRoomObservation
@@ -93,6 +94,22 @@ def make_agent(
             seed=seed,
         )
 
+    if algorithm == "linear":
+        linear = config.linear
+        if linear is None:
+            raise ValueError("The linear configuration block is missing.")
+        room = cast(RoomEnvironment, env.unwrapped)
+        return LinearQAgent(
+            learning_rate=linear.learning_rate,
+            discount=linear.discount,
+            epsilon=linear.epsilon,
+            epsilon_min=linear.epsilon_min,
+            epsilon_decay=linear.epsilon_decay,
+            width=room.width,
+            height=room.height,
+            seed=seed,
+        )
+
     raise ValueError(f"Unknown algorithm: {algorithm}")
 
 
@@ -110,7 +127,7 @@ def evaluate(agent, env, episodes: int) -> float:
     return goals / episodes
 
 
-def train_qlearning(agent: QLearningAgent, env, steps: int) -> int:
+def train_qlearning(agent: QLearningAgent | LinearQAgent, env, steps: int) -> int:
     """
     Train a Q-learning agent for at least the requested number of steps.
 
@@ -176,8 +193,8 @@ def learning_curve(
             rates.append(evaluate(agent, evaluation, config.evaluation_episodes))
         return rates
 
-    if algorithm == "qlearning":
-        agent = make_agent("qlearning", training, seed, config)
+    if algorithm in ("qlearning", "linear"):
+        agent = make_agent(algorithm, training, seed, config)
 
         if exposure_steps > 0:
             exposure = make_env(key_present=key_present)

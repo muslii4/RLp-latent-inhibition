@@ -58,6 +58,7 @@ class ExperimentConfig:
     groups: list[GroupConfig]
     ppo: PPOConfig | None = None
     qlearning: QLearningConfig | None = None
+    linear: QLearningConfig | None = None
     algorithm: str = "ppo"
 
 
@@ -78,6 +79,11 @@ def load_config(path: str | Path) -> ExperimentConfig:
         None if raw.get("qlearning") is None else QLearningConfig(**raw["qlearning"])
     )
 
+    linear = None if raw.get("linear") is None else QLearningConfig(**raw["linear"])
+    if algorithm == "linear" and linear is None:
+        raise ValueError(
+            "The linear configuration block is required for the linear agent."
+        )
     if algorithm == "ppo" and ppo is None:
         raise ValueError("The PPO configuration block is required for the PPO agent.")
     if algorithm == "qlearning" and qlearning is None:
@@ -96,5 +102,6 @@ def load_config(path: str | Path) -> ExperimentConfig:
         groups=[GroupConfig(**g) for g in raw["groups"]],
         ppo=ppo,
         qlearning=qlearning,
+        linear=linear,
         algorithm=algorithm,
     )

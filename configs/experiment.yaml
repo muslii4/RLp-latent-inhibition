@@ -33,6 +33,14 @@ qlearning:
   epsilon_min: 0.05 # Lowest exploration rate reached by decay.
   epsilon_decay: 0.995 # Multiplicative decay applied per episode.
 
+# Linear hyperparameters.
+linear:
+  learning_rate: 0.05
+  discount: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.05
+  epsilon_decay: 0.995
+
 # Experimental groups.
 groups:
   - name: key_exposed

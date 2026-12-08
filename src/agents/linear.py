@@ -1,9 +1,14 @@
+# Import standard library packages.
+from pathlib import Path
+
 # Import third-party packages.
 import numpy as np
 from numpy.typing import ArrayLike
 
 # Import local packages.
 from src.agents.base import Agent
+from src.agents.qlearning import DEFAULT_ACTIONS
+from src.features import RoomFeatures
 
 
 class LinearAgent(Agent[ArrayLike]):
@@ -34,3 +39,93 @@ class LinearAgent(Agent[ArrayLike]):
         td_error = reward - self.predict(features)
         self.weights += self.learning_rate * td_error * features
         return td_error
+
+
+class LinearQAgent:
+    def __init__(
+        self,
+        actions: list[int] | tuple[int, ...] | None = None,
+        learning_rate: float = 0.05,
+        discount: float = 0.99,
+        epsilon: float = 1.0,
+        epsilon_min: float = 0.05,
+        epsilon_decay: float = 0.995,
+        width: int = 8,
+        height: int = 8,
+        seed: int = 42,
+    ) -> None:
+        """
+        Linear Q-learning with one weight vector per action.
+
+        Has the same interface as QLearningAgent (state, act, predict,
+        update, decay_epsilon), so the same training and evaluation code
+        works for both. The state is a binary feature vector, and the
+        learning rate is divided by the number of active features so the
+        effective step size does not depend on the encoder.
+
+        Args:
+            actions (list[int] | tuple[int, ...] | None):
+                Environment actions. Defaults to left, right, forward,
+                pickup and toggle.
+
+            learning_rate (float): Step size before normalisation.
+            discount (float): Discount factor (gamma).
+            epsilon (float): Initial exploration rate.
+            epsilon_min (float): Lowest exploration rate.
+            epsilon_decay (float): Multiplicative decay applied per episode.
+            width (int): Environment width, used by the feature encoder.
+            height (int): Environment height, used by the feature encoder.
+            seed (int): Random seed for exploration and tie-breaking.
+        """
+        self.actions = list(DEFAULT_ACTIONS if actions is None else actions)
+        self.learning_rate = learning_rate
+        self.discount = discount
+        self.epsilon = epsilon
+        self.epsilon_min = epsilon_min
+        self.epsilon_decay = epsilon_decay
+        self.encoder = RoomFeatures(width, height)
+        self.weights = np.zeros((len(self.actions), self.encoder.size))
+        self.rng = np.random.default_rng(seed)
+
+    def state(self, observation: np.ndarray) -> np.ndarray:
+        return self.encoder(observation)
+
+    def act(self, state: np.ndarray, explore: bool = True) -> int:
+        if explore and self.rng.random() < self.epsilon:
+            return int(self.rng.integers(len(self.actions)))
+        values = self.weights @ state
+        best = np.flatnonzero(values == values.max())
+        return int(self.rng.choice(best))
+
+    def predict(self, observation: np.ndarray, deterministic: bool = False) -> np.int64:
+        index = self.act(self.state(observation), explore=not deterministic)
+        return np.int64(self.actions[index])
+
+    def update(
+        self,
+        state: np.ndarray,
+        action_index: int,
+        reward: float,
+        next_state: np.ndarray,
+        terminated: bool,
+    ) -> float:
+        """
+        Apply one semi-gradient Q-learning update and return the TD error.
+        """
+        current = float(self.weights[action_index] @ state)
+        bootstrap = 0.0 if terminated else float((self.weights @ next_state).max())
+        td_error = float(reward) + self.discount * bootstrap - current
+        step = self.learning_rate / max(1.0, float(state.sum()))
+        self.weights[action_index] += step * td_error * state
+        return td_error
+
+    def decay_epsilon(self) -> None:
+        self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
+
+    def save(self, path: str | Path) -> None:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.save(path, self.weights)
+
+    def load(self, path: str | Path) -> None:
+        self.weights = np.load(path)

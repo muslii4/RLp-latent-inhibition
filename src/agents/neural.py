@@ -24,7 +24,7 @@ class NeuralAgent:
         self,
         learning_rate: float,
         key_required: bool = False,
-        key_present: bool | None = None,
+        key_present: bool = True,
         seed: int = 42,
     ) -> None:
         """
@@ -36,9 +36,8 @@ class NeuralAgent:
 
             key_required (bool): Whether the agent must collect a key to reach the goal.
 
-            key_present (bool | None):
+            key_present (bool):
                 Whether a key is placed in the environment.
-                If None, the environment uses its default configuration.
 
             seed (int):
                 Random seed for reproducibility.
