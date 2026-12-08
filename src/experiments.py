@@ -9,8 +9,8 @@ import torch
 from stable_baselines3 import PPO
 
 # Import local packages.
-from src.agents.qlearning import QLearningAgent
 from src.agents.linear import LinearQAgent
+from src.agents.qlearning import QLearningAgent
 from src.config import ExperimentConfig
 from src.environment import RoomEnvironment
 from src.observations import KeyRoomObservation

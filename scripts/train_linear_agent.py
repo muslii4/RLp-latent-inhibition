@@ -1,11 +1,11 @@
 # Import standard library packages.
-from typing import cast
 from argparse import ArgumentParser
 from pathlib import Path
+from typing import cast
 
 # Import local packages.
-from src.environment import RoomEnvironment
 from src.agents.linear import LinearQAgent
+from src.environment import RoomEnvironment
 from src.experiments import evaluate, make_env, train_qlearning
 
 
