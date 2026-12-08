@@ -24,7 +24,7 @@ class NeuralAgent:
         self,
         learning_rate: float,
         key_required: bool = False,
-        key_present: bool = True,
+        key_present: bool | None = None,
         seed: int = 42,
     ) -> None:
         """

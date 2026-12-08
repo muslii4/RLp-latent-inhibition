@@ -1,4 +1,4 @@
-# Agent implementation: ppo or qlearning.
+# Agent implementation: ppo, qlearning, and linear.
 algorithm: ppo
 
 # Experiment seed configuration.

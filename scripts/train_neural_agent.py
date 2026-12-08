@@ -11,7 +11,7 @@ from src.agents.neural import NeuralAgent
 pygame.init()
 
 
-def main(key_required: bool = False, key_present: bool = True):
+def main(key_required: bool = False, key_present: bool | None = True):
     """
     Main function to train and save an Agent.
 
@@ -32,7 +32,7 @@ if __name__ == "__main__":
     # Parse the command line arguments.
     parser = ArgumentParser()
     parser.add_argument("-kr", "--key-required", action="store_true")
-    parser.add_argument("-kp", "--key-present", action="store_true")
+    parser.add_argument("-kp", "--key-present", action="store_true", default=None)
 
     # Extract their values.
     key_required = parser.parse_args().key_required

@@ -45,9 +45,7 @@ class GoalAgent:
 
 
 def test_train_qlearning_runs_whole_episodes_until_budget():
-    agent = QLearningAgent(
-        epsilon=1.0, epsilon_min=0.0, epsilon_decay=0.5, seed=0
-    )
+    agent = QLearningAgent(epsilon=1.0, epsilon_min=0.0, epsilon_decay=0.5, seed=0)
     env = FakeEnv(episode_length=2)
 
     steps = train_qlearning(agent, env, steps=5)

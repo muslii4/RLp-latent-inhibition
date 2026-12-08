@@ -1,7 +1,7 @@
 # Import standard library packages.
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
-from typing import cast
+from typing import Any, cast
 
 # Import third-party packages.
 import pandas as pd
@@ -9,8 +9,8 @@ import torch
 from stable_baselines3 import PPO
 
 # Import local packages.
-from src.agents.qlearning import QLearningAgent
 from src.agents.linear import LinearQAgent
+from src.agents.qlearning import QLearningAgent
 from src.config import ExperimentConfig
 from src.environment import RoomEnvironment
 from src.observations import KeyRoomObservation
@@ -128,33 +128,18 @@ def evaluate(agent, env, episodes: int) -> float:
 
 
 def train_qlearning(agent: QLearningAgent | LinearQAgent, env, steps: int) -> int:
-    """
-    Train a Q-learning agent for at least the requested number of steps.
-
-    Episodes are always completed before the loop stops, so the returned
-    step count can exceed the budget by at most one episode.
-
-    Args:
-        agent (QLearningAgent): Agent to train.
-
-        env: Environment to train on.
-
-        steps (int): Minimum number of environment steps.
-
-    Returns:
-        int: Number of environment steps actually taken.
-    """
     total = 0
     while total < steps:
         obs, _ = env.reset()
         terminated = truncated = False
         while not (terminated or truncated):
-            state = agent.state(obs)
+            state: Any = agent.state(obs)
             action_index = agent.act(state, explore=True)
             obs, reward, terminated, truncated, _ = env.step(
                 int(agent.actions[action_index])
             )
-            agent.update(state, action_index, reward, agent.state(obs), terminated)
+            next_state: Any = agent.state(obs)
+            agent.update(state, action_index, reward, next_state, terminated)
             total += 1
         agent.decay_epsilon()
     return total
@@ -181,7 +166,7 @@ def learning_curve(
         else:
             start_env = training
 
-        agent = make_agent("ppo", start_env, seed, config)
+        agent = cast(PPO, make_agent("ppo", start_env, seed, config))
 
         if exposure_steps > 0:
             agent.learn(exposure_steps)
@@ -194,7 +179,10 @@ def learning_curve(
         return rates
 
     if algorithm in ("qlearning", "linear"):
-        agent = make_agent(algorithm, training, seed, config)
+        agent = cast(
+            QLearningAgent | LinearQAgent,
+            make_agent(algorithm, training, seed, config),
+        )
 
         if exposure_steps > 0:
             exposure = make_env(key_present=key_present)
