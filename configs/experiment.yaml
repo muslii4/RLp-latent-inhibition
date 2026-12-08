@@ -2,12 +2,12 @@
 algorithm: ppo
 
 # Experiment seed configuration.
-seed_start: 42
-seeds: 5
-workers: 3
+seed_start: 47
+seeds: 20
+workers: 7
 
 # Key exposure configurations.
-exposure_steps: [0, 50000]
+exposure_steps: [50000]
 
 # Training configuration.
 training_steps: 10000

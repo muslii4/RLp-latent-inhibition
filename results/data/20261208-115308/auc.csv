@@ -1,0 +1,16 @@
+condition,exposure_steps,seed,auc
+key_exposed,50000,42,0.661
+key_exposed,50000,43,0.451
+key_exposed,50000,44,0.3925
+key_exposed,50000,45,0.609
+key_exposed,50000,46,0.4915
+no_exposure,0,42,0.5865
+no_exposure,0,43,0.546
+no_exposure,0,44,0.521
+no_exposure,0,45,0.342
+no_exposure,0,46,0.648
+no_key_exposed,50000,42,0.516
+no_key_exposed,50000,43,0.464
+no_key_exposed,50000,44,0.542
+no_key_exposed,50000,45,0.347
+no_key_exposed,50000,46,0.2305
