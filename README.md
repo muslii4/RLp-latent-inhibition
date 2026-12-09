@@ -29,19 +29,25 @@ direction, carrying status, key position, and door open status.
 Run with PPO (the default):
 
 ```bash
-uv run python -m experiments.preexposure -c configs/experiment.yaml
+uv run python -m experiments.preexposure
 ```
 
 Run with tabular Q-learning:
 
 ```bash
-uv run python -m experiments.preexposure -c configs/experiment.yaml --algorithm qlearning
+uv run python -m experiments.preexposure algorithm=qlearning
 ```
 
 Run the small Q-learning smoke configuration:
 
 ```bash
-uv run python -m experiments.preexposure -c configs/smoke.yaml
+uv run python -m experiments.preexposure --config-name=smoke
+```
+
+Override individual settings without editing the YAML file:
+
+```bash
+uv run python -m experiments.preexposure training_steps=20000 ppo.learning_rate=0.0005
 ```
 
 Results are written to `results/data/<timestamp>/` and

@@ -1,5 +1,8 @@
+# Import third-party packages.
+from omegaconf import OmegaConf
+
 # Import local packages.
-from src.config import load_config
+from src.config import config_from_mapping, load_config
 
 
 def test_load_config_reads_qlearning_settings(tmp_path):
@@ -39,3 +42,4 @@ groups:
     assert config.qlearning.learning_rate == 0.2
     assert config.qlearning.discount == 0.9
     assert config.qlearning.epsilon_decay == 0.9
+    assert config_from_mapping(OmegaConf.load(path)) == config

@@ -1,17 +1,17 @@
 # Import standard library packages.
-import shutil
-from argparse import ArgumentParser
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
 # Import third-party packages.
+import hydra
 import matplotlib.pyplot as plt
 import pandas as pd
 import yaml
+from omegaconf import DictConfig, OmegaConf
 
 # Import local packages.
-from src.config import load_config
+from src.config import config_from_mapping
 from src.experiments import run_all
 
 
@@ -52,24 +52,20 @@ def plot(data: pd.DataFrame, path: Path) -> None:
     fig.savefig(path, dpi=150)
 
 
-def main(config_path: Path, algorithm: str | None = None) -> None:
+def run(cfg: DictConfig) -> None:
     """
     Run experiments and save their results.
 
-    Loads the experiment configuration, creates a timestamped results
-    directory, executes all experiments, and saves the resulting data
-    and visualization.
+    Converts the Hydra configuration, executes all experiments, and saves
+    the resulting data and visualization.
 
     Args:
-        config_path (Path): Path to the experiment YAML configuration file.
-
-        algorithm (str | None):
-            Optional agent override ("ppo" or "qlearning"). If None, the
-            value from the configuration file is used.
+        cfg: Experiment settings provided by Hydra.
     """
-    config = load_config(config_path)
-    if algorithm is not None:
-        config = replace(config, algorithm=algorithm)
+    raw = OmegaConf.to_container(cfg, resolve=True)
+    if not isinstance(raw, dict):
+        raise TypeError("The Hydra configuration must be a mapping.")
+    config = config_from_mapping(raw)
 
     if config.algorithm == "qlearning" and config.qlearning is None:
         raise ValueError("The Q-learning configuration block is missing.")
@@ -78,7 +74,7 @@ def main(config_path: Path, algorithm: str | None = None) -> None:
 
     run_dir = Path("results/data") / datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir.mkdir(parents=True)
-    shutil.copy(config_path, run_dir / "config.yaml")
+    OmegaConf.save(cfg, run_dir / "config.yaml", resolve=True)
     (run_dir / "run.yaml").write_text(yaml.safe_dump(asdict(config), sort_keys=False))
 
     data = run_all(config)
@@ -92,17 +88,10 @@ def main(config_path: Path, algorithm: str | None = None) -> None:
     print(f"Saved to {run_dir}")
 
 
+@hydra.main(version_base="1.2", config_path="../configs", config_name="experiment")
+def main(cfg: DictConfig) -> None:
+    run(cfg)
+
+
 if __name__ == "__main__":
-    parser = ArgumentParser()
-    parser.add_argument(
-        "-c", "--config", type=Path, default=Path("configs/experiment.yaml")
-    )
-    parser.add_argument(
-        "-a",
-        "--algorithm",
-        choices=["ppo", "qlearning"],
-        default=None,
-        help="Override the algorithm from the configuration file.",
-    )
-    args = parser.parse_args()
-    main(args.config, args.algorithm)
+    main()

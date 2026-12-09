@@ -3,7 +3,6 @@ from argparse import ArgumentParser
 from typing import cast
 
 # Import third-party packages.
-import pygame
 from stable_baselines3 import PPO
 
 # Import local packages.

@@ -1,6 +1,8 @@
 # Import standard library packages.
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 # Import third-party packages.
 import yaml
@@ -61,17 +63,16 @@ class ExperimentConfig:
     algorithm: str = "ppo"
 
 
-def load_config(path: str | Path) -> ExperimentConfig:
+def config_from_mapping(raw: Mapping[str, Any]) -> ExperimentConfig:
     """
-    Load experiment configuration from a YAML file.
+    Convert a mapping of experiment settings into an ExperimentConfig.
 
     Args:
-        path (str): Path to the YAML configuration file.
+        raw: Mapping containing the loaded experiment settings.
 
     Returns:
-        An ExperimentConfig instance containing the loaded settings.
+        An ExperimentConfig instance containing the mapped settings.
     """
-    raw = yaml.safe_load(Path(path).read_text())
     algorithm = raw.get("algorithm", "ppo")
     ppo = None if raw.get("ppo") is None else PPOConfig(**raw["ppo"])
     qlearning = (
@@ -98,3 +99,19 @@ def load_config(path: str | Path) -> ExperimentConfig:
         qlearning=qlearning,
         algorithm=algorithm,
     )
+
+
+def load_config(path: str | Path) -> ExperimentConfig:
+    """
+    Load experiment configuration from a YAML file.
+
+    Args:
+        path: Path to the YAML configuration file.
+
+    Returns:
+        An ExperimentConfig instance containing the loaded settings.
+    """
+    raw = yaml.safe_load(Path(path).read_text())
+    if not isinstance(raw, dict):
+        raise TypeError("The experiment configuration must be a mapping.")
+    return config_from_mapping(raw)

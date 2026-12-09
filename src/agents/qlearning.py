@@ -88,10 +88,10 @@ class QLearningAgent:
             round(float(observation[0]) * self.width),
             round(float(observation[1]) * self.height),
             int(np.argmax(observation[4:8])),
-            int(round(float(observation[8]))),
+            round(float(observation[8])),
             round(float(observation[2]) * self.width),
             round(float(observation[3]) * self.height),
-            int(round(float(observation[9]))),
+            round(float(observation[9])),
         )
 
     def act(self, state: tuple, explore: bool = True) -> int:

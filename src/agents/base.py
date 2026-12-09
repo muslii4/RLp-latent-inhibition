@@ -17,7 +17,6 @@ class Agent(ABC, Generic[Cue]):
         Returns:
             float: The predicted reward.
         """
-        pass
 
     @abstractmethod
     def update(self, cue: Cue, reward: float) -> float:
@@ -32,4 +31,3 @@ class Agent(ABC, Generic[Cue]):
         Returns:
             float: The TD error.
         """
-        pass
