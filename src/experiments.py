@@ -111,7 +111,6 @@ def make_agent(
             width=room.width,
             height=room.height,
             seed=seed,
-            encoder=linear.encoder,
         )
 
     raise ValueError(f"Unknown algorithm: {algorithm}")
@@ -235,7 +234,9 @@ def learning_curve(
         if exposure_steps > 0:
             agent.learn(exposure_steps)
             agent.set_env(training)
-            agent.get_env().seed(seed + 10_000)
+            env = agent.get_env()
+            if env is not None:
+                env.seed(seed + 10_000)
 
         rates = [evaluate(agent, evaluation, config.evaluation_episodes)]
         for _ in range(config.checkpoints):

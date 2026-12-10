@@ -1,0 +1,49 @@
+# Linear Q-learning pre-exposure experiment.
+algorithm: linear
+
+# Experiment seed configuration.
+seed_start: 47
+seeds: 20
+workers: 7
+
+# Key exposure configurations (0 = no_exposure baseline).
+exposure_steps: [0, 50000]
+
+# Training configuration.
+training_steps: 10000
+checkpoints: 15
+
+# Evaluation configuration.
+evaluation:
+  episodes: 50
+
+# Proximal Policy Optimization (PPO) hyperparameters (unused by the linear agent).
+ppo:
+  learning_rate: 0.001
+  ent_coef: 0.01
+  n_steps: 1000
+  batch_size: 100
+  device: cpu
+
+# Tabular Q-learning hyperparameters (unused by the linear agent).
+qlearning:
+  learning_rate: 0.01
+  discount: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.05
+  epsilon_decay: 0.995
+
+# Linear Q-learning hyperparameters.
+linear:
+  learning_rate: 0.01 # Stable across seeds 42, 1 and 2 in the sanity runs.
+  discount: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.05
+  epsilon_decay: 0.995
+
+# Experimental groups.
+groups:
+  - name: key_exposed
+    key_present: true # Key is present (passive) during pre-exposure.
+  - name: no_key_exposed
+    key_present: false # No key during pre-exposure.

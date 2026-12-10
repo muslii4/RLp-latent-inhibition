@@ -20,14 +20,13 @@ def main(
     learning_rate: float,
     epsilon_decay: float,
     save: Path | None,
-    encoder: str = "bearing",
 ) -> None:
     """
     Train a LinearQAgent in the room and report its success rates.
 
     The agent is trained in a configurable room and evaluated in both the
-    training room and a locked room. Success rates are periodically reported
-    to compare the agent's performance across the two environments.
+    training room and a locked room. Success rates are recorded at every
+    report interval and saved as a plot.
 
     Once training is complete, the agent's weights can optionally be saved
     to the specified path.
@@ -37,7 +36,7 @@ def main(
         key_present (bool | None): Whether a key is present in the training room.
             If ``None``, the environment uses its default key configuration.
         steps (int): Total number of training steps.
-        report_every (int): Number of training steps between progress reports.
+        report_every (int): Number of training steps between evaluations.
         episodes (int): Number of evaluation episodes per environment.
         seed (int): Random seed used to initialize the agent and training environment.
         learning_rate (float): Learning rate used by the Q-learning agent.
@@ -57,7 +56,6 @@ def main(
         width=room.width,
         height=room.height,
         seed=seed,
-        encoder=encoder,
     )
     train_env.reset(seed=seed)
 
@@ -74,19 +72,25 @@ def main(
         train_success.append(own)
         locked_success.append(locked)
         epsilon_history.append(agent.epsilon)
+        print(
+            f"steps={trained:>8,} eps={agent.epsilon:.2f} "
+            f"success(train room)={own:.0%} success(locked room)={locked:.0%}"
+        )
 
-    plot_path = Path("results/figures") / (
-        f"linear-{encoder}-"
-        f"{'key-required' if key_required else 'key-optional' if key_present else 'no-key'}"
-        ".png"
-    )
+    if key_required:
+        room_name = "key-required"
+    elif key_present:
+        room_name = "key-optional"
+    else:
+        room_name = "no-key"
+
     plot_linear_training(
         training_steps=training_steps,
         train_success=train_success,
         locked_success=locked_success,
         epsilon=epsilon_history,
-        path=plot_path,
-        title=f"Linear Q-Learning ({encoder})",
+        path=Path("results/figures") / f"linear-{room_name}.png",
+        title="Linear Q-Learning",
     )
 
     if save is not None:
@@ -102,14 +106,8 @@ if __name__ == "__main__":
     parser.add_argument("-r", "--report-every", type=int, default=10_000)
     parser.add_argument("-e", "--episodes", type=int, default=30)
     parser.add_argument("-s", "--seed", type=int, default=42)
-    parser.add_argument("-lr", "--learning-rate", type=float, default=0.05)
-    parser.add_argument("-d", "--epsilon-decay", type=float, default=0.99)
-    parser.add_argument(
-        "--encoder",
-        choices=["bearing", "onehot"],
-        default="bearing",
-        help="State feature representation.",
-    )
+    parser.add_argument("-lr", "--learning-rate", type=float, default=0.1)
+    parser.add_argument("-d", "--epsilon-decay", type=float, default=0.995)
     parser.add_argument("--save", type=Path, default=None)
     args = parser.parse_args()
     main(
@@ -122,5 +120,4 @@ if __name__ == "__main__":
         learning_rate=args.learning_rate,
         epsilon_decay=args.epsilon_decay,
         save=args.save,
-        encoder=args.encoder,
     )
