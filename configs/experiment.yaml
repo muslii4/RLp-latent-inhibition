@@ -2,7 +2,7 @@
 algorithm: ppo
 
 # Experiment seed configuration.
-seed_start: 47
+seed_start: 31
 seeds: 20
 workers: 7
 
@@ -19,7 +19,7 @@ evaluation:
 
 # Proximal Policy Optimization (PPO) hyperparameters.
 ppo:
-  learning_rate: 0.001 # Learning rate for the PPO optimizer.
+  learning_rate: 0.0003 # Learning rate for the PPO optimizer.
   ent_coef: 0.01 # Entropy coefficient controlling exploration.
   n_steps: 1000 # Number of steps collected per environment before each update.
   batch_size: 100 # Minibatch size used during PPO updates.
