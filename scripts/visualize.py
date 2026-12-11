@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from typing import cast
 
 # Import third-party packages.
+import pygame
 from stable_baselines3 import PPO
 
 # Import local packages.
@@ -51,6 +52,7 @@ def main(
         for episode in range(episodes):
             observation, _ = env.reset(seed=seed + episode)
             terminated = truncated = False
+            skipped = False
             steps = 0
 
             while not (terminated or truncated):
@@ -58,9 +60,20 @@ def main(
                 observation, _, terminated, truncated, _ = env.step(int(action.item()))
                 steps += 1
                 env.render()
+                for event in pygame.event.get(pygame.KEYDOWN):
+                    if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                        skipped = True
+                        break
+                    if event.key == pygame.K_ESCAPE:
+                        raise KeyboardInterrupt
+                if skipped:
+                    break
 
             successes += terminated
-            outcome = "goal reached" if terminated else "timed out"
+            if skipped:
+                outcome = "skipped"
+            else:
+                outcome = "goal reached" if terminated else "timed out"
             unwrapped = cast(RoomEnvironment, env.unwrapped)
             print(
                 f"Episode {episode + 1}: {outcome} after {steps} steps "
