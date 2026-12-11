@@ -1,0 +1,21 @@
+algorithm: ppo
+seed_start: 26
+seeds: 5
+workers: 7
+exposure_steps:
+- 50000
+training_steps: 25000
+evaluation:
+  episodes: 50
+groups:
+- name: key_exposed
+  key_present: true
+- name: no_key_exposed
+  key_present: false
+checkpoints: 8
+ppo:
+  learning_rate: 0.001
+  ent_coef: 0.001
+  n_steps: 1000
+  batch_size: 100
+  device: cpu

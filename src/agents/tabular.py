@@ -32,3 +32,4 @@ class TabularAgent(Agent):
         td_error = reward - self.predict(cue)
         self.values[cue] += self.learning_rate * td_error
         return td_error
+ q

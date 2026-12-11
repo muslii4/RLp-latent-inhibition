@@ -1,0 +1,34 @@
+seed_start: 31
+seeds: 20
+workers: 7
+exposure_steps:
+- 50000
+training_steps: 10000
+checkpoints: 20
+evaluation_episodes: 50
+groups:
+- name: key_exposed
+  key_present: true
+- name: no_key_exposed
+  key_present: false
+ppo:
+  learning_rate: 0.0003
+  ent_coef: 0.01
+  n_steps: 1000
+  batch_size: 100
+  device: cpu
+qlearning:
+  learning_rate: 0.01
+  discount: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.05
+  epsilon_decay: 0.995
+  encoder: bearing
+linear:
+  learning_rate: 0.01
+  discount: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.05
+  epsilon_decay: 0.995
+  encoder: bearing
+algorithm: ppo
